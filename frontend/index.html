@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NetWatch.AI — Network Security Platform</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;500;600;700&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg-void:     #020409;
+      --bg-deep:     #050b14;
+      --bg-surface:  #080f1e;
+      --bg-elevated: #0d1829;
+      --bg-glass:    rgba(8,15,30,0.8);
+      --cyan:        #00f5ff;
+      --cyan-dim:    #00d4e8;
+      --cyan-glow:   rgba(0,245,255,0.15);
+      --cyan-border: rgba(0,245,255,0.2);
+      --magenta:     #ff00aa;
+      --magenta-dim: #cc0088;
+      --green:       #00ff88;
+      --green-dim:   #00cc6a;
+      --amber:       #ffaa00;
+      --red:         #ff3355;
+      --red-dim:     #cc2244;
+      --purple:      #8855ff;
+      --text-primary:#e8f4ff;
+      --text-secondary:#7a9ab8;
+      --text-dim:    #3d5a73;
+      --grid-color:  rgba(0,245,255,0.04);
+      --font-mono:   'Share Tech Mono', monospace;
+      --font-ui:     'Rajdhani', sans-serif;
+      --font-display:'Orbitron', monospace;
+    }
+    html, body { height: 100%; background: var(--bg-void); color: var(--text-primary); font-family: var(--font-ui); }
+    #root { height: 100%; }
+    ::-webkit-scrollbar { width: 4px; height: 4px; }
+    ::-webkit-scrollbar-track { background: var(--bg-deep); }
+    ::-webkit-scrollbar-thumb { background: var(--cyan-border); border-radius: 2px; }
+    ::selection { background: rgba(0,245,255,0.2); color: var(--cyan); }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="module" src="/src/main.tsx"></script>
+</body>
+</html>

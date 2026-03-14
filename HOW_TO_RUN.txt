@@ -1,0 +1,59 @@
+╔══════════════════════════════════════════════════════════════╗
+║           NETWATCH.AI v3 — INSTANT RUN GUIDE                ║
+║     No Docker needed. Just Python + Node.js.                ║
+╚══════════════════════════════════════════════════════════════╝
+
+PREREQUISITES (install once):
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+1. Python 3.10+   → https://www.python.org/downloads/
+   ⚠ Windows: check "Add Python to PATH" during install
+
+2. Node.js 18+    → https://nodejs.org/en/download
+   (choose LTS version)
+
+RUNNING THE PROJECT:
+━━━━━━━━━━━━━━━━━━━━
+WINDOWS:
+  Double-click: START_WINDOWS.bat
+
+MAC / LINUX:
+  Open Terminal in this folder, run:
+  bash START_MAC_LINUX.sh
+
+MANUALLY (any terminal):
+  Terminal 1 → python server.py        (or python3 server.py on Mac)
+  Terminal 2 → cd frontend && npm install && npm run dev
+
+OPEN YOUR BROWSER:
+  http://localhost:3000
+
+LOGIN:
+  admin@netwatch.ai    / admin123
+  analyst@netwatch.ai  / analyst123
+  network@netwatch.ai  / network123
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+IN VS CODE:
+  1. File → Open Folder → select this folder (netwatch-instant)
+  2. View → Terminal  (Ctrl+` shortcut)
+  3. Type: python server.py
+  4. Open another terminal tab (+ button)
+  5. Type: cd frontend && npm install && npm run dev
+  6. Open http://localhost:3000
+
+IN ANTIGRAVITY:
+  cd /path/to/netwatch-instant
+  python server.py
+  (open new terminal tab)
+  cd frontend && npm install && npm run dev
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+TROUBLESHOOTING:
+  "python not found"    → Install Python, restart terminal
+  "npm not found"       → Install Node.js, restart terminal
+  "Port 8000 in use"    → python server.py --port 8001
+  "Login fails"         → Wait 5s after python server.py starts
+  "Can't see page"      → Make sure BOTH terminals are running
+
