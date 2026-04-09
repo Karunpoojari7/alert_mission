@@ -62,9 +62,7 @@ export default function Alerta() {
           return
         }
         
-        resp = await api.post('/api/scam/upload', formData, {
-          headers: { 'Content-Type': 'multipart/form-data' }
-        })
+        resp = await api.post('/api/scam/upload', formData)
         
         // Merge OCR data with prediction
         const finalData = { 
@@ -76,7 +74,7 @@ export default function Alerta() {
       } else {
         resp = await api.post('/api/scam/analyze', { 
           content: inputValue, 
-          url: inputMode === 'url' ? inputValue : null 
+          url: inputMode === 'url' ? inputValue : "" 
         })
         setResult(resp.data)
       }
