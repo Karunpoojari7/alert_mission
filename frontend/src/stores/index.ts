@@ -5,6 +5,8 @@ import { api } from '../api/client'
 interface AuthState {
   user: any; token: string | null; loading: boolean
   login: (email: string, pw: string) => Promise<void>
+  googleLogin: (credential: string) => Promise<void>
+  bypassLogin: () => void
   logout: () => void
   init: () => Promise<void>
 }
@@ -15,10 +17,28 @@ export const useAuth = create<AuthState>((set) => ({
     localStorage.setItem('nw_token', data.access_token)
     set({ token: data.access_token, user: data.user })
   },
+  googleLogin: async (credential) => {
+    const { data } = await api.post('/api/auth/google', { credential })
+    localStorage.setItem('nw_token', data.access_token)
+    set({ token: data.access_token, user: data.user })
+  },
+  bypassLogin: () => {
+    const devUser = { id: 0, name: 'DEV OPERATOR', email: 'dev@netwatch.ai', role: 'admin' }
+    localStorage.setItem('nw_token', 'dev_bypass_token')
+    set({ token: 'dev_bypass_token', user: devUser })
+  },
   logout: () => { localStorage.removeItem('nw_token'); set({ user: null, token: null }) },
   init: async () => {
     const token = localStorage.getItem('nw_token')
     if (!token) { set({ loading: false }); return }
+    
+    // Support Offline/Dev Bypass
+    if (token === 'dev_bypass_token') {
+      const devUser = { id: 0, name: 'DEV OPERATOR', email: 'dev@netwatch.ai', role: 'admin' }
+      set({ user: devUser, loading: false })
+      return
+    }
+
     try {
       const { data } = await api.get('/api/auth/me')
       set({ user: data, loading: false })

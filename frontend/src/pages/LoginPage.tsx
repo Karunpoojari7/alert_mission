@@ -1,138 +1,164 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../stores'
+import { CyberBtn } from '../components/ui'
 import toast from 'react-hot-toast'
+import { GoogleLogin } from '@react-oauth/google'
 
 export default function LoginPage() {
-  const [email, setEmail] = useState('admin@netwatch.ai')
-  const [pw, setPw] = useState('admin123')
+  const [email, setEmail]    = useState('admin@netwatch.ai')
+  const [password, setPassword] = useState('admin123')
   const [loading, setLoading] = useState(false)
-  const { login, user } = useAuth()
+  
+  const { login, googleLogin, bypassLogin } = useAuth()
   const navigate = useNavigate()
 
-  useEffect(() => { if (user) navigate('/') }, [user])
-
-  const handleLogin = async (e: React.FormEvent) => {
-    e.preventDefault()
+  const handleLogin = async () => {
     setLoading(true)
     try {
-      await login(email, pw)
+      await login(email, password)
+      toast.success('ACCESS INITIALIZED')
       navigate('/')
-    } catch {
-      toast.error('Invalid credentials')
-    } finally { setLoading(false) }
+    } catch (e: any) {
+      toast.error(e.response?.data?.detail || 'INVALID CREDENTIALS')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleBypass = () => {
+    setLoading(true)
+    // Synchronous Local Handshake
+    bypassLogin()
+    toast.success('DEV ACCESS AUTHORIZED')
+    navigate('/')
+  }
+
+  const handleGoogleSuccess = async (res: any) => {
+    setLoading(true)
+    try {
+      await googleLogin(res.credential)
+      toast.success('FEDERATED IDENTITY VERIFIED')
+      navigate('/')
+    } catch (e: any) {
+      toast.error(e.response?.data?.detail || 'GOOGLE AUTH PROTOCOL ERROR')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const inputStyle: React.CSSProperties = {
+    width: '100%', padding: '16px 24px', borderRadius: 16, background: 'rgba(255,255,255,0.03)',
+    border: '1px solid var(--border-lite)', color: '#fff', outline: 'none', transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+    fontSize: 15, fontWeight: 500
   }
 
   return (
     <div style={{
-      minHeight: '100vh', background: 'var(--bg-void)', display: 'flex',
-      alignItems: 'center', justifyContent: 'center',
-      backgroundImage: `
-        radial-gradient(ellipse 60% 60% at 30% 50%, rgba(0,245,255,0.04), transparent),
-        radial-gradient(ellipse 40% 60% at 70% 50%, rgba(136,85,255,0.04), transparent),
-        repeating-linear-gradient(0deg, transparent, transparent 49px, rgba(0,245,255,0.03) 49px, rgba(0,245,255,0.03) 50px),
-        repeating-linear-gradient(90deg, transparent, transparent 49px, rgba(0,245,255,0.03) 49px, rgba(0,245,255,0.03) 50px)
-      `,
-    }}>
-      {/* Decorative corner brackets */}
-      <div style={{ position: 'absolute', top: 24, left: 24 }}>
-        {['0x4E57', '192.168.1.0/24', 'SECURE CHANNEL'].map((t,i) => (
-          <div key={i} style={{ fontFamily: 'var(--font-mono)', fontSize: 9, color: 'var(--text-dim)', letterSpacing: 2, marginBottom: 4 }}>{t}</div>
-        ))}
-      </div>
-      <div style={{ position: 'absolute', top: 24, right: 24, textAlign: 'right' }}>
-        <div style={{ fontFamily: 'var(--font-mono)', fontSize: 9, color: 'var(--text-dim)', letterSpacing: 2 }}>v3.0.0</div>
-        <div style={{ fontFamily: 'var(--font-mono)', fontSize: 9, color: 'var(--green)', letterSpacing: 2 }}>● ONLINE</div>
-      </div>
+      height: '100vh', background: 'var(--bg-root)', display: 'flex', alignItems: 'center', justifyContent: 'center',
+      position: 'relative', overflow: 'hidden'
+    }} onKeyDown={e => e.key === 'Enter' && handleLogin()}>
+      
+      {/* Dynamic Background Effects */}
+      <div style={{
+        position: 'absolute', width: '100%', height: '100%',
+        background: 'radial-gradient(circle at 80% 20%, rgba(29, 233, 182, 0.04) 0%, transparent 40%), radial-gradient(circle at 20% 80%, rgba(153, 242, 209, 0.03) 0%, transparent 40%)',
+        zIndex: 0
+      }} />
 
-      <div style={{ width: 400, position: 'relative' }}>
-        {/* Corner decorations */}
-        {[{t:0,l:0,bt:'top',bl:'left'},{t:0,r:0,bt:'top',br:'right'},{b:0,l:0,bb:'bottom',bl:'left'},{b:0,r:0,bb:'bottom',br:'right'}].map((pos:any, i) => (
-          <div key={i} style={{
-            position: 'absolute', width: 20, height: 20,
-            borderTop: pos.bt ? '2px solid var(--cyan)' : undefined,
-            borderBottom: pos.bb ? '2px solid var(--cyan)' : undefined,
-            borderLeft: pos.bl ? '2px solid var(--cyan)' : undefined,
-            borderRight: pos.br ? '2px solid var(--cyan)' : undefined,
-            ...pos,
-          }}/>
-        ))}
+      <div style={{
+        width: 440, padding: 50, borderRadius: 28 , background: 'rgba(13, 17, 23, 0.8)',
+        backdropFilter: 'blur(32px)', border: '1px solid var(--border-lite)',
+        boxShadow: '0 24px 80px rgba(0,0,0,0.8)', zIndex: 1, textAlign: 'center',
+        animation: 'float-up 0.5s cubic-bezier(0.16, 1, 0.3, 1)'
+      }}>
+        {/* Tactical Logo - Transparent */}
+        <div style={{ marginBottom: 32, textAlign: 'center' }}>
+          <img 
+            src="/logo_alerta_transparent.png" 
+            alt="ALERTA" 
+            style={{ 
+              width: 180, 
+              filter: 'drop-shadow(0 0 20px rgba(29, 233, 182, 0.2)) invert(0.9)' 
+            }} 
+          />
+        </div>
 
-        <div style={{
-          background: 'var(--bg-deep)', border: '1px solid var(--cyan-border)',
-          borderRadius: 8, padding: '40px 36px',
-          boxShadow: '0 0 60px rgba(0,245,255,0.06), inset 0 1px 0 rgba(0,245,255,0.1)',
-        }}>
-          {/* Logo */}
-          <div style={{ textAlign: 'center', marginBottom: 36 }}>
-            <div style={{
-              display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-              width: 60, height: 60, borderRadius: 12, marginBottom: 16,
-              background: 'linear-gradient(135deg, rgba(0,245,255,0.15), rgba(136,85,255,0.15))',
-              border: '1px solid var(--cyan-border)',
-              boxShadow: '0 0 30px rgba(0,245,255,0.2)',
-              fontFamily: 'var(--font-display)', fontSize: 24, color: 'var(--cyan)',
-            }}>N</div>
-            <div style={{ fontFamily: 'var(--font-display)', fontSize: 22, fontWeight: 900, color: 'var(--cyan)', letterSpacing: 6, textShadow: '0 0 20px rgba(0,245,255,0.5)' }}>
-              NETWATCH
-            </div>
-            <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--text-dim)', letterSpacing: 4, marginTop: 4 }}>
-              AI SECURITY PLATFORM
-            </div>
-          </div>
+        <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 24, fontWeight: 900, letterSpacing: 4, marginBottom: 8, color: '#fff' }}>GATEWAY SECURE</h2>
+        <p style={{ fontSize: 12, color: 'var(--text-muted)', fontWeight: 800, letterSpacing: 2, marginBottom: 32, textTransform: 'uppercase' }}>Initialize System Authentication</p>
 
-          <form onSubmit={handleLogin}>
-            <div style={{ marginBottom: 16 }}>
-              <label style={{ display: 'block', fontFamily: 'var(--font-mono)', fontSize: 9, color: 'var(--cyan)', letterSpacing: 3, marginBottom: 8 }}>
-                OPERATOR ID
-              </label>
-              <input value={email} onChange={e => setEmail(e.target.value)}
-                style={{
-                  width: '100%', padding: '12px 14px',
-                  background: 'rgba(0,245,255,0.04)', border: '1px solid var(--cyan-border)',
-                  borderRadius: 6, color: 'var(--text-primary)',
-                  fontFamily: 'var(--font-mono)', fontSize: 12, outline: 'none',
-                  transition: 'border-color 0.15s',
-                }}
-                onFocus={e => e.target.style.borderColor = 'var(--cyan)'}
-                onBlur={e => e.target.style.borderColor = 'var(--cyan-border)'}
-                placeholder="user@domain.com" type="email" required />
+        {/* SECURE LOGIN OPTIONS */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          
+          {/* OFFICIAL GOOGLE IDENTITY PROTOCOL */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <div style={{ display: 'flex', justifyContent: 'center', width: '100%', overflow: 'hidden', borderRadius: 12 }}>
+              <GoogleLogin
+                onSuccess={handleGoogleSuccess}
+                onError={() => toast.error('GOOGLE CLIENT AUTHENTICATION FAILED')}
+                theme="filled_black"
+                shape="pill"
+                text="continue_with"
+                width="340px"
+              />
             </div>
-            <div style={{ marginBottom: 28 }}>
-              <label style={{ display: 'block', fontFamily: 'var(--font-mono)', fontSize: 9, color: 'var(--cyan)', letterSpacing: 3, marginBottom: 8 }}>
-                ACCESS KEY
-              </label>
-              <input value={pw} onChange={e => setPw(e.target.value)}
-                style={{
-                  width: '100%', padding: '12px 14px',
-                  background: 'rgba(0,245,255,0.04)', border: '1px solid var(--cyan-border)',
-                  borderRadius: 6, color: 'var(--text-primary)',
-                  fontFamily: 'var(--font-mono)', fontSize: 12, outline: 'none',
-                  transition: 'border-color 0.15s',
-                }}
-                onFocus={e => e.target.style.borderColor = 'var(--cyan)'}
-                onBlur={e => e.target.style.borderColor = 'var(--cyan-border)'}
-                type="password" required />
-            </div>
-            <button type="submit" disabled={loading} style={{
-              width: '100%', padding: '14px',
-              background: loading ? 'rgba(0,245,255,0.06)' : 'linear-gradient(135deg, rgba(0,245,255,0.12), rgba(136,85,255,0.12))',
-              border: '1px solid var(--cyan)', borderRadius: 6,
-              color: loading ? 'var(--text-dim)' : 'var(--cyan)',
-              fontFamily: 'var(--font-display)', fontSize: 13, fontWeight: 700,
-              letterSpacing: 4, cursor: loading ? 'not-allowed' : 'pointer',
-              boxShadow: loading ? 'none' : '0 0 20px rgba(0,245,255,0.15)',
-              transition: 'all 0.2s',
-            }}>
-              {loading ? 'AUTHENTICATING...' : 'INITIALIZE ACCESS'}
+            
+            {/* TACTICAL DEV BYPASS */}
+            <button 
+              onClick={handleBypass}
+              style={{
+                width: '100%', padding: '12px', borderRadius: 12, background: 'rgba(255,255,255,0.03)',
+                color: 'var(--text-ghost)', border: '1px solid var(--border-lite)', fontSize: 11,
+                fontWeight: 900, cursor: 'pointer', transition: '0.2s', letterSpacing: 1,
+                textTransform: 'uppercase'
+              }}
+              onMouseEnter={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.08)'; e.currentTarget.style.color = '#fff' }}
+              onMouseLeave={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.03)'; e.currentTarget.style.color = 'var(--text-ghost)' }}
+            >
+              Authorize via Tactical Dev Bypass
             </button>
-          </form>
-
-          <div style={{ marginTop: 20, textAlign: 'center', fontFamily: 'var(--font-mono)', fontSize: 9, color: 'var(--text-dim)', letterSpacing: 1 }}>
-            DEFAULT: admin@netwatch.ai / admin123
           </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: 16, margin: '8px 0' }}>
+            <div style={{ flex: 1, height: 1, background: 'var(--border-lite)' }} />
+            <span style={{ fontSize: 10, fontWeight: 900, color: 'var(--text-ghost)', letterSpacing: 1.5 }}>OR USE ENCRYPTED ID</span>
+            <div style={{ flex: 1, height: 1, background: 'var(--border-lite)' }} />
+          </div>
+
+          {/* Email / JWT Auth */}
+          <div style={{ textAlign: 'left' }}>
+            <input 
+              value={email} onChange={e => setEmail(e.target.value)}
+              placeholder="OPERATOR EMAIL"
+              style={inputStyle}
+              onFocus={e => e.currentTarget.style.borderColor = 'var(--alerta-mint)'}
+              onBlur={e => e.currentTarget.style.borderColor = 'var(--border-lite)'}
+            />
+          </div>
+
+          <div style={{ textAlign: 'left' }}>
+            <input 
+              type="password" value={password} onChange={e => setPassword(e.target.value)}
+              placeholder="ACCESS KEY"
+              style={inputStyle}
+              onFocus={e => e.currentTarget.style.borderColor = 'var(--alerta-mint)'}
+              onBlur={e => e.currentTarget.style.borderColor = 'var(--border-lite)'}
+            />
+          </div>
+
+          <CyberBtn onClick={handleLogin} disabled={loading} style={{ width: '100%', padding: '18px', fontSize: 13, fontWeight: 900, marginTop: 8, letterSpacing: 2 }}>
+            {loading ? 'VERIFYING JWT...' : 'AUTHORIZE ACCESS'}
+          </CyberBtn>
+        </div>
+
+        <div style={{ marginTop: 32, fontSize: 10, color: 'var(--text-ghost)', fontWeight: 800, letterSpacing: 1.5, background: 'rgba(255,255,255,0.02)', padding: '12px', borderRadius: 12, border: '1px solid var(--border-lite)' }}>
+          ENCRYPTION: AES-256-AES &nbsp;&nbsp;|&nbsp;&nbsp; PROTOCOL: JWT-RSA
         </div>
       </div>
+
+      <style>{`
+        @keyframes float-up { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+      `}</style>
     </div>
   )
 }

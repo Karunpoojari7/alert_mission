@@ -1,60 +1,58 @@
 import { useEffect } from 'react'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { useAuth } from './stores'
-import Sidebar from './components/layout/Sidebar'
-import Topbar  from './components/layout/Topbar'
+import Sidebar         from './components/layout/Sidebar'
+import Topbar          from './components/layout/Topbar'
+import BackgroundCanvas from './components/layout/BackgroundCanvas'
 
-import LoginPage    from './pages/LoginPage'
-import Dashboard    from './pages/Dashboard'
-import Traffic      from './pages/Traffic'
-import Devices      from './pages/Devices'
-import AlertsPage   from './pages/AlertsPage'
-import Intel        from './pages/Intel'
-import ThreatMap    from './pages/ThreatMap'
-import AIAssistant  from './pages/AIAssistant'
-import Reports      from './pages/Reports'
-import Admin        from './pages/Admin'
+import Landing     from './pages/Landing'
+import LoginPage   from './pages/LoginPage'
+import Dashboard   from './pages/Dashboard'
+import Alerta      from './pages/Alerta'
+import AIAssistant from './pages/AIAssistant'
+import Reports     from './pages/Reports'
+import Safety      from './pages/Safety'
+import Traffic     from './pages/Traffic'
+import Admin       from './pages/Admin'
 
 function Guard({ children }: { children: React.ReactNode }) {
   const { user, loading, init } = useAuth()
   useEffect(() => { init() }, [])
+
   if (loading) return (
-    <div style={{ height: '100vh', background: 'var(--bg-void)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-      <div style={{ textAlign: 'center' }}>
-        <div style={{ fontFamily: 'var(--font-display)', fontSize: 32, color: 'var(--cyan)', marginBottom: 12,
-          textShadow: '0 0 30px var(--cyan)', letterSpacing: 8 }}>NW</div>
-        <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--text-dim)', letterSpacing: 4 }}>
-          INITIALIZING...
-        </div>
-      </div>
+    <div style={{
+      height: '100vh', background: '#000',
+      display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 24,
+    }}>
+      <div style={{
+        width: 60, height: 60, borderRadius: '50%',
+        border: '3px solid rgba(153, 242, 209, 0.1)',
+        borderTop: '3px solid var(--alerta-mint)',
+        animation: 'spin 1s linear infinite'
+      }} />
+      <div style={{ fontFamily: 'var(--font-display)', fontSize: 24, fontWeight: 900, color: 'var(--alerta-mint)', letterSpacing: 8 }}>ALERTA OS</div>
+      <style>{`@keyframes spin { to { transform: rotate(360deg) } }`}</style>
     </div>
   )
+
   if (!user) return <Navigate to="/login" replace />
   return <>{children}</>
 }
 
 function Shell() {
   return (
-    <div style={{ display: 'flex', height: '100vh', background: 'var(--bg-void)' }}>
+    <div style={{ display: 'flex', height: '100vh', width: '100vw', background: 'var(--bg-root)', overflow: 'hidden' }}>
       <Sidebar />
-      <div style={{ marginLeft: 200, flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
+      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', position: 'relative', marginLeft: 260, overflow: 'hidden' }}>
         <Topbar />
-        <main style={{ flex: 1, overflowY: 'auto', background: 'var(--bg-void)',
-          backgroundImage: `
-            radial-gradient(ellipse 80% 50% at 50% -20%, rgba(0,245,255,0.04), transparent),
-            repeating-linear-gradient(0deg, transparent, transparent 49px, var(--grid-color) 49px, var(--grid-color) 50px),
-            repeating-linear-gradient(90deg, transparent, transparent 49px, var(--grid-color) 49px, var(--grid-color) 50px)
-          `,
-        }}>
+        <main style={{ flex: 1, overflowY: 'auto', background: 'transparent' }}>
           <Routes>
             <Route path="/"        element={<Dashboard />} />
-            <Route path="/traffic" element={<Traffic />} />
-            <Route path="/devices" element={<Devices />} />
-            <Route path="/alerts"  element={<AlertsPage />} />
-            <Route path="/intel"   element={<Intel />} />
-            <Route path="/map"     element={<ThreatMap />} />
+            <Route path="/alerta"  element={<Alerta />} />
             <Route path="/ai"      element={<AIAssistant />} />
             <Route path="/reports" element={<Reports />} />
+            <Route path="/safety"  element={<Safety />} />
+            <Route path="/traffic" element={<Traffic />} />
             <Route path="/admin"   element={<Admin />} />
             <Route path="*"        element={<Navigate to="/" replace />} />
           </Routes>
@@ -64,13 +62,21 @@ function Shell() {
   )
 }
 
+import { GoogleOAuthProvider } from '@react-oauth/google'
+
+// [SECURITY NOTE] Replace this with your actual Google Client ID from the Google Cloud Console
+const GOOGLE_CLIENT_ID = "458142315729-placeholder.apps.googleusercontent.com"
+
 export default function App() {
   return (
-    <BrowserRouter>
-      <Routes>
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/*" element={<Guard><Shell /></Guard>} />
-      </Routes>
-    </BrowserRouter>
+    <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/welcome" element={<Landing />} />
+          <Route path="/login"   element={<LoginPage />} />
+          <Route path="/*"       element={<Guard><BackgroundCanvas /><Shell /></Guard>} />
+        </Routes>
+      </BrowserRouter>
+    </GoogleOAuthProvider>
   )
 }

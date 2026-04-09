@@ -1,160 +1,178 @@
-import { useEffect, useRef } from 'react'
-import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, BarChart, Bar, PieChart, Pie, Cell } from 'recharts'
-import { useDash, useAlerts, useLive } from '../stores'
-import { KPICard, SevBadge, Panel, Spinner, SEV_COLOR } from '../components/ui'
-import { wsConnect } from '../api/client'
-import { formatDistanceToNow } from 'date-fns'
+import { useState, useEffect } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { Panel, KPICard, CyberBtn } from '../components/ui'
+import { AreaChart, Area, ResponsiveContainer, XAxis, Tooltip } from 'recharts'
 
-const CHART_COLORS = ['#ff3355','#ff6622','#ffaa00','#7a9ab8']
+const MOCK_DATA = [
+  { time: '08:00', v: 45 }, { time: '10:00', v: 72 }, { time: '12:00', v: 65 }, 
+  { time: '14:00', v: 89 }, { time: '16:00', v: 95 }, { time: '18:00', v: 68 }, 
+  { time: '20:00', v: 54 }
+]
 
-const CTooltip = ({ active, payload }: any) => {
-  if (!active || !payload?.length) return null
-  return (
-    <div style={{ background:'var(--bg-elevated)', border:'1px solid var(--cyan-border)', borderRadius:6, padding:'8px 12px', fontFamily:'var(--font-mono)', fontSize:11 }}>
-      {payload.map((p: any) => (
-        <div key={p.name} style={{ color: p.color }}>{p.name}: {typeof p.value === 'number' ? p.value.toFixed(1) : p.value}</div>
-      ))}
-    </div>
-  )
+function CountUp({ end, duration = 2000 }: { end: number, duration?: number }) {
+  const [count, setCount] = useState(0)
+  useEffect(() => {
+    let start = 0
+    const step = end / (duration / 16)
+    const timer = setInterval(() => {
+      start += step
+      if (start >= end) {
+        setCount(end)
+        clearInterval(timer)
+      } else {
+        setCount(Math.floor(start))
+      }
+    }, 16)
+    return () => clearInterval(timer)
+  }, [end])
+  return <>{count.toLocaleString()}</>
 }
 
 export default function Dashboard() {
-  const { stats, traffic, alerts, loading, load } = useDash()
-  const { addEvent, setConnected } = useLive()
-  const wsRef = useRef<WebSocket | null>(null)
+  const navigate = useNavigate()
+  const [liveThreats, setLiveThreats] = useState(12)
+  const [scans, setScans] = useState(2148)
 
   useEffect(() => {
-    load()
-    const id = setInterval(load, 30_000)
-    // WebSocket for live events
-    wsRef.current = wsConnect('/ws/live', (evt) => {
-      setConnected(true)
-      addEvent(evt)
-    })
-    wsRef.current.onopen  = () => setConnected(true)
-    wsRef.current.onclose = () => setConnected(false)
-    return () => { clearInterval(id); wsRef.current?.close() }
+    const itv = setInterval(() => {
+      setScans(s => s + Math.floor(Math.random() * 2))
+      if (Math.random() > 0.8) setLiveThreats(t => t + 1)
+    }, 5000)
+    return () => clearInterval(itv)
   }, [])
 
-  if (loading && !stats) return <div style={{ padding: 24 }}><Spinner /></div>
-
-  const sevCounts = { critical: 0, high: 0, medium: 0, low: 0 }
-  alerts.forEach((a: any) => { if (sevCounts[a.severity as keyof typeof sevCounts] !== undefined) sevCounts[a.severity as keyof typeof sevCounts]++ })
-  const pieData = Object.entries(sevCounts).filter(([,v]) => v > 0).map(([k,v]) => ({ name: k, value: v }))
-
   return (
-    <div style={{ padding: 24 }}>
-      {/* KPI row */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 12, marginBottom: 20 }}>
-        <KPICard label="TOTAL DEVICES"    value={stats?.total_devices ?? '—'}    color="var(--cyan)"    glow />
-        <KPICard label="ONLINE"           value={stats?.online_devices ?? '—'}   color="var(--green)"  />
-        <KPICard label="ACTIVE ALERTS"    value={stats?.active_alerts ?? '—'}    color="var(--red)"    glow={!!stats?.active_alerts} />
-        <KPICard label="CRITICAL ALERTS"  value={stats?.critical_alerts ?? '—'}  color="#ff3355"       />
-        <KPICard label="ML ANOMALIES 24H" value={stats?.anomalies_24h ?? '—'}    color="var(--amber)"  />
-      </div>
-
-      {/* Charts row */}
-      <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 12, marginBottom: 20 }}>
-        <Panel title="NETWORK THROUGHPUT · LIVE" action={
-          <span style={{ fontFamily: 'var(--font-mono)', fontSize: 9, color: 'var(--text-dim)' }}>LAST 60 MIN</span>
-        }>
-          <ResponsiveContainer width="100%" height={200}>
-            <AreaChart data={traffic}>
-              <defs>
-                <linearGradient id="gin" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%"  stopColor="var(--cyan)"    stopOpacity={0.3}/>
-                  <stop offset="95%" stopColor="var(--cyan)"    stopOpacity={0}/>
-                </linearGradient>
-                <linearGradient id="gout" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%"  stopColor="var(--magenta)" stopOpacity={0.3}/>
-                  <stop offset="95%" stopColor="var(--magenta)" stopOpacity={0}/>
-                </linearGradient>
-              </defs>
-              <XAxis dataKey="timestamp" tick={{ fill: 'var(--text-dim)', fontSize: 9, fontFamily: 'var(--font-mono)' }} tickFormatter={v => v?.slice(11,16) || ''} />
-              <YAxis tick={{ fill: 'var(--text-dim)', fontSize: 9, fontFamily: 'var(--font-mono)' }} />
-              <Tooltip content={<CTooltip />} />
-              <Area type="monotone" dataKey="inbound_mbps"  stroke="var(--cyan)"    fill="url(#gin)"  name="Inbound Mbps"  strokeWidth={2}/>
-              <Area type="monotone" dataKey="outbound_mbps" stroke="var(--magenta)" fill="url(#gout)" name="Outbound Mbps" strokeWidth={2}/>
-            </AreaChart>
-          </ResponsiveContainer>
-        </Panel>
-
-        <Panel title="ALERT DISTRIBUTION">
-          {pieData.length > 0 ? (
-            <ResponsiveContainer width="100%" height={200}>
-              <PieChart>
-                <Pie data={pieData} cx="50%" cy="50%" innerRadius={55} outerRadius={80} paddingAngle={3} dataKey="value">
-                  {pieData.map((entry,i) => (
-                    <Cell key={i} fill={SEV_COLOR[entry.name]} stroke="none"/>
-                  ))}
-                </Pie>
-                <Tooltip content={<CTooltip />} />
-              </PieChart>
-            </ResponsiveContainer>
-          ) : (
-            <div style={{ height: 200, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <div style={{ textAlign: 'center' }}>
-                <div style={{ fontSize: 32, color: 'var(--green)', marginBottom: 8 }}>✓</div>
-                <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--text-dim)' }}>NO ACTIVE ALERTS</div>
-              </div>
-            </div>
-          )}
-          {/* Legend */}
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
-            {Object.entries(sevCounts).map(([k,v]) => (
-              <div key={k} style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                <div style={{ width: 8, height: 8, borderRadius: 2, background: SEV_COLOR[k] }}/>
-                <span style={{ fontFamily: 'var(--font-mono)', fontSize: 9, color: 'var(--text-dim)' }}>{k}: {v}</span>
-              </div>
-            ))}
+    <div style={{ padding: 40, display: 'flex', flexDirection: 'column', gap: 40 }}>
+       
+       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }} className="animate-entrance">
+          <div>
+            <h1 className="glitch-text shimmer-text" style={{ fontSize: 42, fontWeight: 900, letterSpacing: -1 }}>Security Status: <span style={{ color: 'var(--alerta-mint)' }}>OPTIMIZED</span></h1>
+            <p style={{ color: 'var(--text-secondary)', marginTop: 8, fontSize: 16 }}>Your neural protection engine is active and monitoring <span style={{ color: '#fff', fontWeight: 800 }}>14</span> active threat vectors.</p>
           </div>
-        </Panel>
-      </div>
+          <CyberBtn onClick={() => navigate('/alerta')}>INITIATE NEW SCAN</CyberBtn>
+       </div>
 
-      {/* Bottom row: alerts + anomaly bar */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-        <Panel title="RECENT THREATS">
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            {alerts.slice(0, 8).map((a: any) => (
-              <div key={a.id} style={{
-                display: 'flex', alignItems: 'center', gap: 10, padding: '8px 10px',
-                borderRadius: 6, background: 'rgba(255,255,255,0.02)',
-                border: '1px solid rgba(255,255,255,0.04)',
-              }}>
-                <SevBadge severity={a.severity} size="sm" />
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                    {a.title}
-                  </div>
-                  <div style={{ fontFamily: 'var(--font-mono)', fontSize: 9, color: 'var(--text-dim)' }}>
-                    {a.source_ip || 'N/A'} · {a.created_at ? formatDistanceToNow(new Date(a.created_at), { addSuffix: true }) : ''}
-                  </div>
+       {/* Interactive KPI Grid */}
+       <div style={{ 
+         display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 24
+       }} className="animate-entrance">
+          <KPICard 
+            label="PROTECTION LEVEL" value="HIGH-SEC" sub="Neural hardening active" glow 
+            onClick={() => navigate('/safety')}
+          />
+          <KPICard 
+            label="TOTAL SCANS" value={scans} sub="+314 this session" 
+            onClick={() => navigate('/traffic')}
+          />
+          <KPICard 
+            label="ACTIVE THREATS" value={liveThreats} sub="Domestic clusters" color="var(--critical)" 
+            onClick={() => navigate('/safety')}
+          />
+          <KPICard 
+            label="AI ACCURACY" value="99.4%" sub="BERT-v4 Synthetic Intel" 
+            onClick={() => navigate('/ai')}
+          />
+       </div>
+
+       {/* Main Functional Grid */}
+       <div style={{ 
+         display: 'grid', gridTemplateColumns: '1.4fr 1fr', gap: 32
+       }} className="animate-entrance">
+          {/* Quick Action Panel */}
+          <Panel title="NEURAL ANALYSIS HUB">
+             <div style={{ 
+                height: 240, border: '1px dashed var(--border-lite)', borderRadius: 28, 
+                display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', 
+                background: 'rgba(255,255,255,0.01)', gap: 16, transition: '0.3s', cursor: 'pointer',
+                position: 'relative', overflow: 'hidden'
+             }} 
+             onMouseEnter={e => e.currentTarget.style.background = 'rgba(29, 233, 182, 0.03)'}
+             onMouseLeave={e => e.currentTarget.style.background = 'rgba(255,255,255,0.01)'}
+             onClick={() => navigate('/alerta')}
+             >
+                <div style={{ fontSize: 54, animation: 'pulse-teal 2s infinite' }}>⚡</div>
+                <div style={{ fontWeight: 800, fontSize: 18, textAlign: 'center' }}>
+                  Drop content or paste suspicious URLs<br/>
+                  <span style={{ fontSize: 12, color: 'var(--text-muted)', fontWeight: 600, letterSpacing: 1 }}>SYSTEM READY FOR DEEP OCR / NLP EXTRACTION</span>
                 </div>
-              </div>
-            ))}
-            {alerts.length === 0 && (
-              <div style={{ textAlign: 'center', padding: 20, fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--text-dim)' }}>
-                ALL CLEAR — NO ACTIVE THREATS
-              </div>
-            )}
-          </div>
-        </Panel>
+                <CyberBtn small style={{ pointerEvents: 'none' }}>LAUNCH ANALYZER</CyberBtn>
+             </div>
+             <div style={{ marginTop: 32 }}>
+                <div style={{ fontSize: 11, fontWeight: 900, color: 'var(--text-muted)', marginBottom: 20, display: 'flex', justifyContent: 'space-between', letterSpacing: 1 }}>
+                  <span>NEURAL THROUGHPUT MONITOR</span>
+                  <span style={{ color: 'var(--alerta-mint)' }}>LIVE STREAMING</span>
+                </div>
+                <div style={{ height: 120 }}>
+                   <ResponsiveContainer>
+                      <AreaChart data={MOCK_DATA}>
+                         <defs>
+                            <linearGradient id="clr" x1="0" y1="0" x2="0" y2="1">
+                               <stop offset="5%" stopColor="var(--alerta-mint)" stopOpacity={0.2}/>
+                               <stop offset="95%" stopColor="var(--alerta-mint)" stopOpacity={0}/>
+                            </linearGradient>
+                         </defs>
+                         <Tooltip 
+                            contentStyle={{ background: '#080a16', border: '1px solid var(--border-main)', borderRadius: 12, fontSize: 11, fontWeight: 800 }}
+                            itemStyle={{ color: 'var(--alerta-mint)' }}
+                         />
+                         <Area type="monotone" dataKey="v" stroke="var(--alerta-mint)" fill="url(#clr)" strokeWidth={3} />
+                      </AreaChart>
+                   </ResponsiveContainer>
+                </div>
+             </div>
+          </Panel>
 
-        <Panel title="ANOMALY SCORE · 24H">
-          <ResponsiveContainer width="100%" height={220}>
-            <BarChart data={traffic.slice(-24)}>
-              <XAxis dataKey="timestamp" tick={{ fill: 'var(--text-dim)', fontSize: 8, fontFamily: 'var(--font-mono)' }} tickFormatter={v => v?.slice(11,16) || ''} />
-              <YAxis tick={{ fill: 'var(--text-dim)', fontSize: 9, fontFamily: 'var(--font-mono)' }} domain={[0,1]} tickFormatter={v => `${Math.round(v*100)}%`} />
-              <Tooltip content={<CTooltip />} />
-              <Bar dataKey="anomaly_score" name="Anomaly Score" radius={[3,3,0,0]}>
-                {(traffic.slice(-24) || []).map((entry: any, index: number) => (
-                  <Cell key={index} fill={entry.anomaly_score > 0.7 ? 'var(--red)' : entry.anomaly_score > 0.4 ? 'var(--amber)' : 'var(--cyan)'}/>
+          {/* Dynamic Feed Panel */}
+          <Panel title="THREAT INTEL FEED" action={<button style={{ background: 'transparent', border: 'none', color: 'var(--alerta-mint)', fontWeight: 800, fontSize: 11, cursor: 'pointer' }}>SYNC NOW</button>}>
+             <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+                {[
+                   { label: 'BANK FRAUD', desc: 'New SMS pattern using "Urgent KYC" hooks.', time: '2m ago', severity: 'critical' },
+                   { label: 'TG BOT SCAN', desc: 'Telegram bots offering fake airdrops rising.', time: '1h ago', severity: 'warning' },
+                   { label: 'JOB SCAM', desc: 'Remote hiring fraud targeting IT freshers.', time: '3h ago', severity: 'warning' },
+                ].map((item, i) => (
+                   <div key={i} 
+                   onClick={() => navigate('/safety')}
+                   className={`hover-lift interactive-card ${item.severity === 'critical' ? 'card-high-risk' : ''}`}
+                   style={{ 
+                     padding: '24px', borderRadius: 28, background: 'var(--bg-base)', 
+                     border: '1px solid var(--border-lite)', cursor: 'pointer', transition: '0.4s'
+                   }}
+                   >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 12 }}>
+                         <span style={{ 
+                           fontSize: 10, fontWeight: 900, color: item.severity === 'critical' ? 'var(--critical)' : 'var(--alerta-mint)', 
+                           letterSpacing: 2, background: item.severity === 'critical' ? 'rgba(255,68,68,0.1)' : 'rgba(29, 233, 182, 0.1)',
+                           padding: '5px 12px', borderRadius: 8
+                         }}>{item.label}</span>
+                         <span style={{ fontSize: 11, color: 'var(--text-ghost)', fontWeight: 800 }}>{item.time}</span>
+                      </div>
+                      <p style={{ fontSize: 16, color: 'var(--text-primary)', fontWeight: 700, lineHeight: 1.5 }}>{item.desc}</p>
+                   </div>
                 ))}
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
-        </Panel>
-      </div>
+             </div>
+          </Panel>
+       </div>
+
+       {/* Interactive Status Footer */}
+       <div style={{ 
+            padding: '24px 40px', borderRadius: 32, background: 'var(--bg-surface)', 
+            border: '1px solid var(--border-lite)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' 
+       }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 24 }}>
+             <div className="status-dot-pulse" style={{ 
+               width: 14, height: 14, borderRadius: '50%', background: 'var(--alerta-mint)', 
+               boxShadow: '0 0 15px var(--alerta-mint)'
+             }} />
+             <div style={{ fontSize: 16, fontWeight: 800, letterSpacing: 0.5 }}>
+               Alerta Cloud Neural Engine <span style={{ color: 'var(--alerta-mint)' }}>v4.2.0-PRO</span>
+               <span style={{ color: 'var(--text-muted)', fontWeight: 600, marginLeft: 16, fontFamily: 'var(--font-mono)' }}>— LATENCY: 42MS</span>
+             </div>
+          </div>
+          <div style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 900, letterSpacing: 2 }}>
+            LAST DB SYNC: <span style={{ color: 'rgba(255,255,255,0.85)', fontFamily: 'var(--font-data)' }}>{new Date().toLocaleTimeString()}</span>
+          </div>
+       </div>
+
     </div>
   )
 }

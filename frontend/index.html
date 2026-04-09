@@ -3,45 +3,193 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>NetWatch.AI — Network Security Platform</title>
+  <title>NetWatch.AI v3.8.8 — SOC Command Center</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;500;600;700&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&family=JetBrains+Mono:wght@300;400;500;600&display=swap" rel="stylesheet">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
     :root {
-      --bg-void:     #020409;
-      --bg-deep:     #050b14;
-      --bg-surface:  #080f1e;
-      --bg-elevated: #0d1829;
-      --bg-glass:    rgba(8,15,30,0.8);
-      --cyan:        #00f5ff;
-      --cyan-dim:    #00d4e8;
-      --cyan-glow:   rgba(0,245,255,0.15);
-      --cyan-border: rgba(0,245,255,0.2);
-      --magenta:     #ff00aa;
-      --magenta-dim: #cc0088;
-      --green:       #00ff88;
-      --green-dim:   #00cc6a;
-      --amber:       #ffaa00;
-      --red:         #ff3355;
-      --red-dim:     #cc2244;
-      --purple:      #8855ff;
-      --text-primary:#e8f4ff;
-      --text-secondary:#7a9ab8;
-      --text-dim:    #3d5a73;
-      --grid-color:  rgba(0,245,255,0.04);
-      --font-mono:   'Share Tech Mono', monospace;
-      --font-ui:     'Rajdhani', sans-serif;
-      --font-display:'Orbitron', monospace;
+      /* ═══════════════════════════════════════════════════
+         ALERTA DESIGN SYSTEM v2.0 — COMMAND CENTER
+      ═══════════════════════════════════════════════════ */
+
+      /* ── Backgrounds ── */
+      --bg-root:       #100e1c;
+      --bg-base:       #150816;
+      --bg-surface:    #212c3c;
+      --bg-glass:      rgba(8, 10, 22, 0.85);
+      --bg-glass-lite: rgba(255, 255, 255, 0.02);
+
+      /* ── Alerta Signature Palette ── */
+      --alerta-mint:   #1de9b6;
+      --alerta-cyan:   #00e5ff;
+      --alerta-emerald:#14a180;
+      --gradient-main: linear-gradient(135deg, #1de9b6 0%, #00e5ff 100%);
+      
+      /* ── Accents ── */
+      --accent-glow:   rgba(29, 233, 182, 0.2);
+      --border-main:   rgba(29, 233, 182, 0.12);
+      --border-lite:   rgba(255, 255, 255, 0.07);
+
+      /* ── Text ── */
+      --text-primary:   rgba(255, 255, 255, 0.85);
+      --text-secondary: rgba(255, 255, 255, 0.65);
+      --text-muted:     rgba(255, 255, 255, 0.40);
+      --text-ghost:     rgba(255, 255, 255, 0.15);
+
+      /* ── Status ── */
+      --safe:           #1de9b6;
+      --warning:        #ffca28;
+      --critical:       #ff4444;
+
+      /* ── Glassmorphism ── */
+      --blur-sm:  blur(12px);
+      --blur-md:  blur(24px);
+      --blur-lg:  blur(48px);
+
+      /* ── Shadows ── */
+      --shadow-sm: 0 4px 12px rgba(0,0,0,0.6);
+      --shadow-md: 0 12px 40px rgba(0,0,0,0.8);
+      --shadow-glow: 0 0 15px rgba(29, 233, 182, 0.15);
+
+      /* ── Typography ── */
+      --font-display: 'Orbitron', sans-serif;
+      --font-ui:      'Rajdhani', sans-serif;
+      --font-mono:    'Share Tech Mono', monospace;
+      --font-data:    'JetBrains Mono', monospace;
     }
-    html, body { height: 100%; background: var(--bg-void); color: var(--text-primary); font-family: var(--font-ui); }
-    #root { height: 100%; }
-    ::-webkit-scrollbar { width: 4px; height: 4px; }
-    ::-webkit-scrollbar-track { background: var(--bg-deep); }
-    ::-webkit-scrollbar-thumb { background: var(--cyan-border); border-radius: 2px; }
-    ::selection { background: rgba(0,245,255,0.2); color: var(--cyan); }
+
+    /* ═══════════════════════════════════════════════════
+       BASE STYLES
+    ═══════════════════════════════════════════════════ */
+    #root { height: 100%; position: relative; z-index: 1; }
+
+    /* ── DASHBOARD ENVIRONMENT ── */
+    .alerta-grid {
+      position: fixed; inset: 0; z-index: -1;
+      background-image: linear-gradient(var(--border-main) 1px, transparent 1px),
+                        linear-gradient(90deg, var(--border-main) 1px, transparent 1px);
+      background-size: 60px 60px;
+      perspective: 1000px;
+      transform: rotateX(60deg) translateY(-20%) translateZ(-200px);
+      opacity: 0.04;
+      pointer-events: none;
+    }
+
+    /* ═══════════════════════════════════════════════════
+       MOTION GRAPHICS & ANIMATIONS
+    ═══════════════════════════════════════════════════ */
+    
+    @keyframes fade-in-up {
+      0% { opacity: 0; transform: translateY(20px); filter: blur(5px); }
+      100% { opacity: 1; transform: translateY(0); filter: blur(0); }
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-6px); }
+    }
+
+    @keyframes shimmer {
+      0% { background-position: -200% 0; }
+      100% { background-position: 200% 0; }
+    }
+
+    @keyframes border-beam {
+      0% { background-position: 0% 50%; }
+      100% { background-position: 200% 50%; }
+    }
+
+    .animate-entrance {
+      animation: fade-in-up 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    .hover-lift {
+      transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .hover-lift:hover {
+      transform: translateY(-8px) scale(1.01);
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4), 0 0 20px rgba(29, 233, 182, 0.15);
+      border-color: rgba(29, 233, 182, 0.4) !important;
+    }
+
+    .shimmer-text {
+      background: linear-gradient(90deg, #fff 0%, var(--alerta-mint) 50%, #fff 100%);
+      background-size: 200% auto;
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: shimmer 4s linear infinite;
+    }
+
+    .interactive-card {
+      position: relative;
+      overflow: hidden;
+    }
+    .interactive-card::after {
+      content: "";
+      position: absolute; inset: 0;
+      background: linear-gradient(45deg, transparent 40%, rgba(29, 233, 182, 0.05) 50%, transparent 60%);
+      background-size: 200% 200%;
+      transition: 0.6s;
+      pointer-events: none;
+    }
+    .interactive-card:hover::after {
+      background-position: 100% 100%;
+    }
+
+    body {
+      background: #050810;
+      background-image: radial-gradient(circle at top right, rgba(29, 233, 182, 0.05), transparent 40%),
+                        radial-gradient(circle at bottom left, rgba(0, 229, 255, 0.05), transparent 40%),
+                        linear-gradient(to bottom, #050810 0%, #080a16 60%, #150025 100%);
+      color: var(--text-primary);
+      font-family: var(--font-ui);
+      overflow: hidden;
+      margin: 0;
+    }
+
+    .alerta-scanline {
+      position: fixed; top: 0; left: 0; width: 100%; height: 2px;
+      background: linear-gradient(to right, transparent, rgba(29, 233, 182, 0.6), transparent);
+      z-index: 1000; pointer-events: none;
+      box-shadow: 0 0 10px rgba(29, 233, 182, 0.4);
+      animation: scan-v 4s linear infinite;
+    }
+
+    /* Sidebar Hover Glow logic */
+    .sidebar-nav-item {
+      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1) !important;
+    }
+    .sidebar-nav-item:hover {
+      background: rgba(29, 233, 182, 0.1) !important;
+      padding-left: 32px !important;
+      color: #fff !important;
+    }
+    .sidebar-nav-item:hover::before {
+      content: "";
+      position: absolute; left: 0; top: 0; bottom: 0; width: 4px;
+      background: var(--alerta-mint);
+      box-shadow: 0 0 20px var(--alerta-mint);
+    }
+
+    @keyframes pulse-status {
+      0%, 100% { opacity: 1; transform: scale(1); filter: drop-shadow(0 0 5px var(--safe)); }
+      50% { opacity: 0.5; transform: scale(0.85); filter: drop-shadow(0 0 2px var(--safe)); }
+    }
+
+    .status-dot-pulse {
+      animation: pulse-status 2s ease-in-out infinite;
+    }
+
+    /* ── Scrollbars ── */
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border-lite); border-radius: 10px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--alerta-mint); }
   </style>
 </head>
 <body>
